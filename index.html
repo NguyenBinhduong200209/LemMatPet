@@ -20,6 +20,8 @@
   <link rel="stylesheet" href="customer-pets.css" />
   <link rel="stylesheet" href="customer-pet-form.css" />
   <link rel="stylesheet" href="toast-position.css" />
+  <link rel="stylesheet" href="responsive.css" />
+  <link rel="stylesheet" href="responsive-full.css" />
 </head>
 <body>
   <aside class="sidebar">
@@ -30,7 +32,6 @@
       <button class="nav-item" data-view="appointments"><span>◷</span> Lịch hẹn <b id="appointmentBadge">0</b></button>
       <button class="nav-item" data-view="customers"><span>♙</span> Khách hàng</button>
       <button class="nav-item" data-view="pets"><span>♡</span> Thú cưng</button>
-      <button class="nav-item" data-view="payments"><span>◫</span> Thanh toán</button>
     </nav>
     <div class="sidebar-bottom"><div class="staff-avatar">LN</div><div><strong>Lan Nguyễn</strong><small>Quản lý cửa hàng</small></div><span class="more">•••</span></div>
   </aside>
@@ -49,8 +50,8 @@
     <section id="appointments" class="view"><div class="section-toolbar"><div class="tabs"><button class="tab active" data-filter="all">Tất cả</button><button class="tab" data-filter="pending">Chờ xác nhận</button><button class="tab" data-filter="confirmed">Đã xác nhận</button><button class="tab" data-filter="in-progress">Đang làm</button></div><div class="toolbar-actions"><div class="search"><span>⌕</span><input id="appointmentSearch" placeholder="Tìm lịch hẹn..." /></div><button class="secondary" id="addAppointment">+ Lịch hẹn mới</button></div></div><div class="panel table-panel"><table><thead><tr><th>THÚ CƯNG</th><th>KHÁCH HÀNG</th><th>DỊCH VỤ</th><th>THỜI GIAN</th><th>TRẠNG THÁI</th><th>CẬP NHẬT CUỐI</th><th></th></tr></thead><tbody id="appointmentsTable"></tbody></table></div><div class="pagination" id="appointmentsPager"></div></section>
     <section id="customers" class="view"><div class="section-toolbar"><div class="search"><span>⌕</span><input id="customerSearch" placeholder="Tìm tên hoặc số điện thoại..." /></div><button class="secondary" id="addCustomer">+ Thêm khách hàng</button></div><div class="panel table-panel"><table><thead><tr><th>KHÁCH HÀNG</th><th>ĐIỆN THOẠI</th><th>THÚ CƯNG</th><th>THAM GIA</th><th></th></tr></thead><tbody id="customersTable"></tbody></table></div><div class="pagination" id="customersPager"></div></section>
     <section id="pets" class="view"><div class="section-toolbar"><p class="muted">Hồ sơ, lưu ý sức khỏe và hành vi của thú cưng</p><div class="toolbar-actions"><div class="search"><span>⌕</span><input id="petSearch" placeholder="Tìm thú cưng..." /></div><button class="secondary" id="addPet">+ Thêm thú cưng</button></div></div><div class="pet-grid" id="petsGrid"></div><div class="pagination" id="petsPager"></div></section>
-    <section id="payments" class="view"><div class="section-toolbar"><p class="muted">Giao dịch thanh toán tại cửa hàng</p><div class="search"><span>⌕</span><input id="paymentSearch" placeholder="Tìm giao dịch..." /></div></div><div class="stats small" id="paymentStats"></div><div class="panel table-panel"><table><thead><tr><th>MÃ THANH TOÁN</th><th>KHÁCH HÀNG</th><th>THÚ CƯNG</th><th>PHƯƠNG THỨC</th><th>TỔNG TIỀN</th><th>TRẠNG THÁI</th></tr></thead><tbody id="paymentsTable"></tbody></table></div><div class="pagination" id="paymentsPager"></div></section>
     <section id="services" class="view" hidden><button id="addService" type="button"></button><div id="servicesGrid"></div><div id="servicesPager"></div></section>
+    <section id="payments" class="view" hidden><div id="paymentStats"></div><table><tbody id="paymentsTable"></tbody></table><div id="paymentsPager"></div></section>
   </main>
   <div class="modal-overlay" id="modal"><form class="modal" id="modalForm"><button type="button" class="modal-close" id="closeModal">×</button><h2 id="modalTitle">Tạo lịch hẹn</h2><div id="modalFields" class="form-grid"></div><div class="modal-actions"><button type="button" class="plain" id="cancelModal">Hủy</button><button class="primary" type="submit">Lưu thông tin</button></div></form></div>
   <div class="search-overlay" id="globalSearch"><div class="global-search-box"><button class="modal-close" id="closeGlobalSearch">×</button><h2>Tìm kiếm nhanh</h2><p>Tìm theo tên khách hàng, số điện thoại hoặc tên thú cưng.</p><div class="global-search-input"><span>⌕</span><input id="globalSearchInput" autocomplete="off" placeholder="Ví dụ: Mochi, Minh Anh, 090..." /></div><div id="globalSearchResults" class="global-search-results"></div></div></div>
