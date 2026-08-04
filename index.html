@@ -26,6 +26,8 @@
   <link rel="stylesheet" href="delete-actions.css" />
   <link rel="stylesheet" href="logout.css" />
   <link rel="stylesheet" href="dashboard-cleanup.css" />
+  <link rel="stylesheet" href="care-reminders.css" />
+  <link rel="stylesheet" href="employee-actions.css" />
   <link rel="stylesheet" href="audit.css" />
 </head>
 <body>
@@ -37,6 +39,7 @@
       <button class="nav-item" data-view="appointments"><span>◷</span> Lịch hẹn <b id="appointmentBadge">0</b></button>
       <button class="nav-item" data-view="customers"><span>♙</span> Khách hàng</button>
       <button class="nav-item" data-view="pets"><span>♡</span> Thú cưng</button>
+      <button class="nav-item" id="careReminderNav" data-view="care-reminders"><span>◷</span> Chăm sóc định kỳ</button>
       <button class="nav-item" id="employeesNav" data-view="employees" style="display:none"><span>♙</span> Nhân viên</button>
       <button class="nav-item" id="auditNav" data-view="audit" style="display:none"><span>◴</span> Nhật ký hoạt động</button>
     </nav>
@@ -57,6 +60,8 @@
     <section id="appointments" class="view"><div class="section-toolbar"><div class="tabs"><button class="tab active" data-filter="all">Tất cả</button><button class="tab" data-filter="pending">Chờ xác nhận</button><button class="tab" data-filter="confirmed">Đã xác nhận</button><button class="tab" data-filter="in-progress">Đang làm</button></div><div class="toolbar-actions"><div class="search"><span>⌕</span><input id="appointmentSearch" placeholder="Tìm lịch hẹn..." /></div><button class="secondary" id="addAppointment">+ Lịch hẹn mới</button></div></div><div class="panel table-panel"><table><thead><tr><th>THÚ CƯNG</th><th>KHÁCH HÀNG</th><th>DỊCH VỤ</th><th>THỜI GIAN</th><th>TRẠNG THÁI</th><th>CẬP NHẬT CUỐI</th><th></th></tr></thead><tbody id="appointmentsTable"></tbody></table></div><div class="pagination" id="appointmentsPager"></div></section>
     <section id="customers" class="view"><div class="section-toolbar"><div class="search"><span>⌕</span><input id="customerSearch" placeholder="Tìm tên hoặc số điện thoại..." /></div><button class="secondary" id="addCustomer">+ Thêm khách hàng</button></div><div class="panel table-panel"><table><thead><tr><th>KHÁCH HÀNG</th><th>ĐIỆN THOẠI</th><th>THÚ CƯNG</th><th>THAM GIA</th><th></th></tr></thead><tbody id="customersTable"></tbody></table></div><div class="pagination" id="customersPager"></div></section>
     <section id="pets" class="view"><div class="section-toolbar"><p class="muted">Hồ sơ, lưu ý sức khỏe và hành vi của thú cưng</p><div class="toolbar-actions"><div class="search"><span>⌕</span><input id="petSearch" placeholder="Tìm thú cưng..." /></div><button class="secondary" id="addPet">+ Thêm thú cưng</button></div></div><div class="pet-grid" id="petsGrid"></div><div class="pagination" id="petsPager"></div></section>
+    <section id="care-reminders" class="view"><div class="section-toolbar"><div><h2>Chăm sóc định kỳ</h2><p class="muted">Tắm sau 15 ngày · Cắt tỉa sau 30 ngày.</p></div><button class="secondary" id="refreshCareReminders">↻ Cập nhật danh sách</button></div><div class="reminder-summary" id="careReminderSummary"></div><div class="panel table-panel"><table><thead><tr><th>THÚ CƯNG</th><th>CHỦ / ĐIỆN THOẠI</th><th>DỊCH VỤ CẦN NHẮC</th><th>LẦN GẦN NHẤT</th><th>ĐẾN HẠN</th><th></th></tr></thead><tbody id="careReminderTable"></tbody></table></div></section>
+    <div class="pagination" id="careReminderPager"></div>
     <section id="services" class="view" hidden><button id="addService" type="button"></button><div id="servicesGrid"></div><div id="servicesPager"></div></section>
     <section id="payments" class="view" hidden><div id="paymentStats"></div><table><tbody id="paymentsTable"></tbody></table><div id="paymentsPager"></div></section>
     <section id="employees" class="view"><div class="section-toolbar"><p class="muted">Cấp tài khoản và phân quyền nhân viên</p></div><div class="employee-layout"><form class="panel employee-form" id="employeeForm"><div class="panel-header"><div><h2>Cấp tài khoản</h2><p>Tạo tài khoản cho nhân viên mới</p></div></div><div class="form-grid"><div class="field"><label>Tên hiển thị</label><input name="displayName" required /></div><div class="field"><label>Tên đăng nhập</label><input name="username" required /></div><div class="field"><label>Mật khẩu</label><input name="password" type="password" minlength="6" required /></div><div class="field"><label>Quyền</label><select name="role"><option value="staff">Nhân viên</option><option value="manager">Quản lý</option><option value="admin">Admin</option></select></div></div><div class="modal-actions"><button class="primary">Tạo tài khoản</button></div></form><div class="panel table-panel"><table><thead><tr><th>NHÂN VIÊN</th><th>TÊN ĐĂNG NHẬP</th><th>QUYỀN</th><th>TRẠNG THÁI</th></tr></thead><tbody id="employeesTable"></tbody></table></div></div></section>
@@ -73,6 +78,7 @@
   <script src="appointment-editor.js"></script>
   <script src="customer-editor.js"></script>
   <script src="customer-pet-form.js"></script>
+  <script src="pet-species.js"></script>
   <script src="notifications.js"></script>
   <script src="pet-history.js"></script>
   <script src="list-search.js"></script>
@@ -83,7 +89,9 @@
   <script src="api-error-handler.js"></script>
   <script src="auth.js"></script>
   <script src="employee-manager.js"></script>
+  <script src="employee-actions.js"></script>
   <script src="delete-actions.js"></script>
+  <script src="care-reminders.js"></script>
   <script src="audit-manager.js"></script>
 </body>
 </html>
