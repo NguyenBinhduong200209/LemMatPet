@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lem Mật Pet — Quản lý spa thú cưng</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="font-theme.css" />
+  <link rel="stylesheet" href="search.css" />
+  <link rel="stylesheet" href="pet-history.css" />
+  <link rel="stylesheet" href="history-records.css" />
+  <link rel="stylesheet" href="history-form.css" />
+  <link rel="stylesheet" href="list-search.css" />
+  <link rel="stylesheet" href="pagination.css" />
+  <link rel="stylesheet" href="notifications.css" />
+  <link rel="stylesheet" href="dashboard-pagination.css" />
+  <link rel="stylesheet" href="customer-pets.css" />
+  <link rel="stylesheet" href="customer-pet-form.css" />
+  <link rel="stylesheet" href="toast-position.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">✦</span><span>Lem Mật Pet</span></div>
+    <div class="shop-name">PET SPA &amp; GROOMING</div>
+    <nav>
+      <button class="nav-item active" data-view="dashboard"><span>⌂</span> Tổng quan</button>
+      <button class="nav-item" data-view="appointments"><span>◷</span> Lịch hẹn <b id="appointmentBadge">0</b></button>
+      <button class="nav-item" data-view="customers"><span>♙</span> Khách hàng</button>
+      <button class="nav-item" data-view="pets"><span>♡</span> Thú cưng</button>
+      <button class="nav-item" data-view="payments"><span>◫</span> Thanh toán</button>
+    </nav>
+    <div class="sidebar-bottom"><div class="staff-avatar">LN</div><div><strong>Lan Nguyễn</strong><small>Quản lý cửa hàng</small></div><span class="more">•••</span></div>
+  </aside>
+  <main>
+    <header><div><p class="eyebrow" id="today"></p><h1 id="pageTitle">Chào buổi sáng, Lan <span>✦</span></h1></div><div class="header-actions"><button class="icon-btn" id="globalSearchButton" title="Tìm kiếm">⌕</button><button class="icon-btn notification" id="notificationButton" title="Thông báo">♧</button><button class="primary" id="newButton">+ Tạo lịch hẹn</button></div></header>
+
+    <section id="dashboard" class="view active">
+      <div class="stats" id="stats"></div>
+      <div class="dashboard-grid">
+        <section class="panel appointments-panel"><div class="panel-header"><div><h2>Lịch hẹn hôm nay</h2><p id="appointmentSummary"></p></div><button class="link-btn" data-goto="appointments">Xem tất cả →</button></div><div class="timeline" id="todayAppointments"></div><div class="pagination dashboard-pagination" id="dashboardAppointmentsPager"></div></section>
+        <section class="panel revenue-panel"><div class="panel-header"><div><h2>Doanh thu tháng này</h2><p>So với tháng trước</p></div><button class="dots">•••</button></div><div class="revenue-number" id="monthlyRevenue"></div><div class="increase">↗ 12,5% <span>so với tháng trước</span></div><div class="chart" id="chart"></div><div class="chart-labels"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div></section>
+      </div>
+      <section class="panel recent-panel"><div class="panel-header"><div><h2>Hoạt động gần đây</h2><p>Cập nhật mới nhất tại cửa hàng</p></div></div><div class="activity-list" id="activities"></div></section>
+    </section>
+
+    <section id="appointments" class="view"><div class="section-toolbar"><div class="tabs"><button class="tab active" data-filter="all">Tất cả</button><button class="tab" data-filter="pending">Chờ xác nhận</button><button class="tab" data-filter="confirmed">Đã xác nhận</button><button class="tab" data-filter="in-progress">Đang làm</button></div><div class="toolbar-actions"><div class="search"><span>⌕</span><input id="appointmentSearch" placeholder="Tìm lịch hẹn..." /></div><button class="secondary" id="addAppointment">+ Lịch hẹn mới</button></div></div><div class="panel table-panel"><table><thead><tr><th>THÚ CƯNG</th><th>KHÁCH HÀNG</th><th>DỊCH VỤ</th><th>THỜI GIAN</th><th>TRẠNG THÁI</th><th>CẬP NHẬT CUỐI</th><th></th></tr></thead><tbody id="appointmentsTable"></tbody></table></div><div class="pagination" id="appointmentsPager"></div></section>
+    <section id="customers" class="view"><div class="section-toolbar"><div class="search"><span>⌕</span><input id="customerSearch" placeholder="Tìm tên hoặc số điện thoại..." /></div><button class="secondary" id="addCustomer">+ Thêm khách hàng</button></div><div class="panel table-panel"><table><thead><tr><th>KHÁCH HÀNG</th><th>ĐIỆN THOẠI</th><th>THÚ CƯNG</th><th>THAM GIA</th><th></th></tr></thead><tbody id="customersTable"></tbody></table></div><div class="pagination" id="customersPager"></div></section>
+    <section id="pets" class="view"><div class="section-toolbar"><p class="muted">Hồ sơ, lưu ý sức khỏe và hành vi của thú cưng</p><div class="toolbar-actions"><div class="search"><span>⌕</span><input id="petSearch" placeholder="Tìm thú cưng..." /></div><button class="secondary" id="addPet">+ Thêm thú cưng</button></div></div><div class="pet-grid" id="petsGrid"></div><div class="pagination" id="petsPager"></div></section>
+    <section id="payments" class="view"><div class="section-toolbar"><p class="muted">Giao dịch thanh toán tại cửa hàng</p><div class="search"><span>⌕</span><input id="paymentSearch" placeholder="Tìm giao dịch..." /></div></div><div class="stats small" id="paymentStats"></div><div class="panel table-panel"><table><thead><tr><th>MÃ THANH TOÁN</th><th>KHÁCH HÀNG</th><th>THÚ CƯNG</th><th>PHƯƠNG THỨC</th><th>TỔNG TIỀN</th><th>TRẠNG THÁI</th></tr></thead><tbody id="paymentsTable"></tbody></table></div><div class="pagination" id="paymentsPager"></div></section>
+    <section id="services" class="view" hidden><button id="addService" type="button"></button><div id="servicesGrid"></div><div id="servicesPager"></div></section>
+  </main>
+  <div class="modal-overlay" id="modal"><form class="modal" id="modalForm"><button type="button" class="modal-close" id="closeModal">×</button><h2 id="modalTitle">Tạo lịch hẹn</h2><div id="modalFields" class="form-grid"></div><div class="modal-actions"><button type="button" class="plain" id="cancelModal">Hủy</button><button class="primary" type="submit">Lưu thông tin</button></div></form></div>
+  <div class="search-overlay" id="globalSearch"><div class="global-search-box"><button class="modal-close" id="closeGlobalSearch">×</button><h2>Tìm kiếm nhanh</h2><p>Tìm theo tên khách hàng, số điện thoại hoặc tên thú cưng.</p><div class="global-search-input"><span>⌕</span><input id="globalSearchInput" autocomplete="off" placeholder="Ví dụ: Mochi, Minh Anh, 090..." /></div><div id="globalSearchResults" class="global-search-results"></div></div></div>
+  <div class="search-overlay" id="petHistory"><div class="global-search-box pet-history-box"><button class="modal-close" id="closePetHistory">×</button><div id="petHistoryContent"></div></div></div>
+  <div class="search-overlay" id="historyFormOverlay"><form class="global-search-box pet-history-box" id="historyForm"><button type="button" class="modal-close" id="closeHistoryForm">×</button><h2>Thêm lịch sử dịch vụ</h2><p id="historyPetName"></p><input id="historyPetId" type="hidden" /><div class="form-grid"><div class="field"><label>Ngày làm dịch vụ</label><input name="serviceDate" type="date" required /></div><div class="field"><label>Nhân viên thực hiện</label><input name="staffName" placeholder="Ví dụ: Lan" /></div><div class="field full"><label>Dịch vụ đã thực hiện</label><input name="servicesPerformed" required placeholder="Ví dụ: Tắm & sấy, cắt tỉa" /></div><div class="field full"><label>Sức khỏe sau dịch vụ</label><textarea name="healthConditions" required></textarea></div><div class="field full"><label>Tình trạng lông sau dịch vụ</label><textarea name="coatCondition" required></textarea></div><div class="field full"><label>Hành vi trong quá trình làm</label><textarea name="behaviorNote" required></textarea></div></div><div class="modal-actions"><button type="button" class="plain" id="cancelHistoryForm">Hủy</button><button class="primary">Lưu lịch sử</button></div></form></div>
+  <div class="search-overlay" id="notifications"><div class="global-search-box notifications-box"><button class="modal-close" id="closeNotifications">×</button><h2>Thông báo</h2><p>Cập nhật cần chú ý tại Lem Mật Pet</p><div id="notificationList"></div></div></div>
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+  <script src="appointment-editor.js"></script>
+  <script src="customer-editor.js"></script>
+  <script src="customer-pet-form.js"></script>
+  <script src="notifications.js"></script>
+  <script src="pet-history.js"></script>
+  <script src="list-search.js"></script>
+  <script src="pagination.js"></script>
+  <script src="dashboard-pagination.js"></script>
+  <script src="search-fix.js"></script>
+  <script src="page-router.js"></script>
+  <script src="api-error-handler.js"></script>
+</body>
+</html>

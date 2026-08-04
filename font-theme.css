@@ -1,0 +1,17 @@
+body,
+button,
+input,
+select,
+textarea {
+  font-family: 'Be Vietnam Pro', sans-serif !important;
+}
+
+.brand,
+h1,
+.panel h2,
+.pet-card h3,
+.service-card h3,
+.modal h2,
+.revenue-number {
+  font-family: 'Playfair Display', serif !important;
+}
