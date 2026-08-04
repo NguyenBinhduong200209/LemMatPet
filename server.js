@@ -7,7 +7,7 @@ import { fileURLToPath } from 'url';
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-app.use(express.json());
+app.use(express.json({limit:'3mb'}));
 app.use(express.static(__dirname));
 
 const SOFT_DELETE_DAYS=30;
@@ -20,6 +20,7 @@ const appointmentSchema = new mongoose.Schema({ customerId:{type:mongoose.Schema
 const appointmentServiceSchema = new mongoose.Schema({ appointmentId:{type:mongoose.Schema.Types.ObjectId,ref:'Appointment',required:true}, serviceId:{type:mongoose.Schema.Types.ObjectId,ref:'Service',required:true}, quantity:{type:Number,default:1}, price:{type:Number,required:true}, discount:{type:Number,default:0}, note:String },{timestamps:true});
 const paymentSchema = new mongoose.Schema({ appointmentId:{type:mongoose.Schema.Types.ObjectId,ref:'Appointment',required:true}, subtotal:Number, discountAmount:{type:Number,default:0}, extraFee:{type:Number,default:0}, totalAmount:{type:Number,required:true}, paymentMethod:String, paymentStatus:{type:String,default:'unpaid'}, paidAt:Date, transactionCode:String, note:String },{timestamps:true});
 const groomingRecordSchema = new mongoose.Schema({ appointmentId:{type:mongoose.Schema.Types.ObjectId,ref:'Appointment'}, petId:{type:mongoose.Schema.Types.ObjectId,ref:'Pet',required:true}, serviceDate:{type:Date,required:true,default:Date.now}, staffName:String, healthConditions:String, coatCondition:String, behaviorNote:String, servicesPerformed:String, productsUsed:String, recommendation:String, nextRecommendedDate:Date },{timestamps:true});
+groomingRecordSchema.add({photoUrl:String});
 const userSchema = new mongoose.Schema({ username:{type:String,required:true,unique:true,trim:true}, displayName:{type:String,required:true}, passwordHash:{type:String,required:true}, role:{type:String,enum:['admin','manager','staff'],default:'staff'}, isActive:{type:Boolean,default:true} },{timestamps:true});
 const catBreeds=['Mèo ta','Mèo Anh lông ngắn','Mèo Anh lông dài','Mèo Ba Tư','Mèo Scottish Fold','Mèo Munchkin','Mèo Bengal','Mèo Ragdoll','Mèo Sphynx','Mèo Xiêm','Maine Coon'];
 petSchema.pre('validate',function(next){if(catBreeds.includes(this.breed))this.species='Mèo';next()});
