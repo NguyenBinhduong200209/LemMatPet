@@ -1,0 +1,10 @@
+/* Tổng quan: ưu tiên lịch hẹn và hoạt động, không hiển thị doanh thu. */
+#dashboard .stats{grid-template-columns:repeat(3,1fr)}
+#dashboard .stats .stat:last-child,#dashboard .revenue-panel{display:none}
+#dashboard{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,.7fr);gap:22px}
+#dashboard>.stats{grid-column:1/-1;margin-bottom:0}
+#dashboard>.dashboard-grid{display:contents}
+#dashboard .appointments-panel{grid-column:1;grid-row:2}
+#dashboard>.recent-panel{grid-column:2;grid-row:2;margin-top:0;align-self:start}
+@media(max-width:900px){#dashboard{display:block}#dashboard>.stats{grid-template-columns:repeat(2,1fr);margin-bottom:22px}#dashboard>.recent-panel{margin-top:22px}}
+@media(max-width:520px){#dashboard>.stats{grid-template-columns:1fr}}

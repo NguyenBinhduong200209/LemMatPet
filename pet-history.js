@@ -16,6 +16,7 @@ function openHistoryForm(pet) {
 }
 
 document.addEventListener('click', event => {
+  if (event.target.closest('.delete-button')) return;
   const card = event.target.closest('[data-pet-history]');
   if (card) showPetHistory(card.dataset.petHistory);
 });

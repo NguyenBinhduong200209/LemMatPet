@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import mongoose from 'mongoose';
+import crypto from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -9,6 +10,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.use(express.json());
 app.use(express.static(__dirname));
 
+const SOFT_DELETE_DAYS=30;
+const softDeleteFields={deletedAt:{type:Date,default:null,index:{expires:SOFT_DELETE_DAYS*24*60*60}},deletedBy:{type:mongoose.Schema.Types.ObjectId,ref:'User',default:null},deletionBatch:{type:String,default:null,index:true}};
+
 const customerSchema = new mongoose.Schema({ fullName:{type:String,required:true}, phone:{type:String,required:true,unique:true}, email:String, address:String, dateOfBirth:Date, preferredContact:{type:String,default:'Điện thoại'}, customerNote:String, loyaltyPoints:{type:Number,default:0}, customerStatus:{type:String,default:'Đang hoạt động'} },{timestamps:true});
 const petSchema = new mongoose.Schema({ customerId:{type:mongoose.Schema.Types.ObjectId,ref:'Customer',required:true,validate:{validator:async value=>Boolean(await Customer.exists({_id:value})),message:'Chủ thú cưng không tồn tại trong hệ thống.'}}, petName:{type:String,required:true}, species:{type:String,default:'Chó'}, breed:String, gender:String, dateOfBirth:Date, weight:Number, size:String, coatType:String, coatCondition:String, color:String, sterilized:Boolean, vaccinationStatus:String, healthConditions:String, behaviorNote:String, groomingNote:String, photoUrl:String, lastServiceDate:Date },{timestamps:true});
 const serviceSchema = new mongoose.Schema({ serviceName:{type:String,required:true}, description:String, petSize:String, basePrice:{type:Number,required:true}, estimatedDuration:Number, isActive:{type:Boolean,default:true} },{timestamps:true});
@@ -16,33 +20,80 @@ const appointmentSchema = new mongoose.Schema({ customerId:{type:mongoose.Schema
 const appointmentServiceSchema = new mongoose.Schema({ appointmentId:{type:mongoose.Schema.Types.ObjectId,ref:'Appointment',required:true}, serviceId:{type:mongoose.Schema.Types.ObjectId,ref:'Service',required:true}, quantity:{type:Number,default:1}, price:{type:Number,required:true}, discount:{type:Number,default:0}, note:String },{timestamps:true});
 const paymentSchema = new mongoose.Schema({ appointmentId:{type:mongoose.Schema.Types.ObjectId,ref:'Appointment',required:true}, subtotal:Number, discountAmount:{type:Number,default:0}, extraFee:{type:Number,default:0}, totalAmount:{type:Number,required:true}, paymentMethod:String, paymentStatus:{type:String,default:'unpaid'}, paidAt:Date, transactionCode:String, note:String },{timestamps:true});
 const groomingRecordSchema = new mongoose.Schema({ appointmentId:{type:mongoose.Schema.Types.ObjectId,ref:'Appointment'}, petId:{type:mongoose.Schema.Types.ObjectId,ref:'Pet',required:true}, serviceDate:{type:Date,required:true,default:Date.now}, staffName:String, healthConditions:String, coatCondition:String, behaviorNote:String, servicesPerformed:String, productsUsed:String, recommendation:String, nextRecommendedDate:Date },{timestamps:true});
-export const Customer=mongoose.model('Customer',customerSchema); export const Pet=mongoose.model('Pet',petSchema); export const Service=mongoose.model('Service',serviceSchema); export const Appointment=mongoose.model('Appointment',appointmentSchema); export const AppointmentService=mongoose.model('AppointmentService',appointmentServiceSchema); export const Payment=mongoose.model('Payment',paymentSchema); export const GroomingRecord=mongoose.model('GroomingRecord',groomingRecordSchema);
+const userSchema = new mongoose.Schema({ username:{type:String,required:true,unique:true,trim:true}, displayName:{type:String,required:true}, passwordHash:{type:String,required:true}, role:{type:String,enum:['admin','manager','staff'],default:'staff'}, isActive:{type:Boolean,default:true} },{timestamps:true});
+for(const schema of [customerSchema,petSchema,serviceSchema,appointmentSchema,appointmentServiceSchema,paymentSchema,groomingRecordSchema])schema.add(softDeleteFields);
+const auditLogSchema=new mongoose.Schema({action:{type:String,enum:['create','update','soft_delete','restore'],required:true},entityType:String,entityId:mongoose.Schema.Types.ObjectId,entityLabel:String,batchId:String,actorId:{type:mongoose.Schema.Types.ObjectId,ref:'User',required:true},actorName:String,expiresAt:Date,restoredAt:Date,details:String},{timestamps:true});
+export const Customer=mongoose.model('Customer',customerSchema); export const Pet=mongoose.model('Pet',petSchema); export const Service=mongoose.model('Service',serviceSchema); export const Appointment=mongoose.model('Appointment',appointmentSchema); export const AppointmentService=mongoose.model('AppointmentService',appointmentServiceSchema); export const Payment=mongoose.model('Payment',paymentSchema); export const GroomingRecord=mongoose.model('GroomingRecord',groomingRecordSchema); export const User=mongoose.model('User',userSchema); export const AuditLog=mongoose.model('AuditLog',auditLogSchema);
 
+const SESSION_SECRET=process.env.SESSION_SECRET||'lem-mat-gau-local-secret-change-this';
+const hashPassword=password=>crypto.scryptSync(password,'lem-mat-gau',64).toString('hex');
+const safeUser=user=>({id:user._id,username:user.username,displayName:user.displayName,role:user.role,isActive:user.isActive});
+function createToken(user){const payload=Buffer.from(JSON.stringify({id:user._id.toString(),role:user.role,exp:Date.now()+1000*60*60*12})).toString('base64url');const signature=crypto.createHmac('sha256',SESSION_SECRET).update(payload).digest('base64url');return `${payload}.${signature}`}
+const readCookie=(req,name)=>req.headers.cookie?.split(';').map(item=>item.trim()).find(item=>item.startsWith(`${name}=`))?.slice(name.length+1);
+async function requireAuth(req,res,next){try{const token=readCookie(req,'lem_mat_session');if(!token)return res.status(401).json({message:'Vui lòng đăng nhập để tiếp tục.'});const [payload,signature]=token.split('.');const expected=crypto.createHmac('sha256',SESSION_SECRET).update(payload).digest('base64url');if(!signature||!crypto.timingSafeEqual(Buffer.from(signature),Buffer.from(expected)))return res.status(401).json({message:'Phiên đăng nhập không hợp lệ.'});const session=JSON.parse(Buffer.from(payload,'base64url').toString());if(session.exp<Date.now())return res.status(401).json({message:'Phiên đăng nhập đã hết hạn.'});const user=await User.findById(session.id);if(!user||!user.isActive)return res.status(401).json({message:'Tài khoản không còn hoạt động.'});req.user=user;next()}catch{return res.status(401).json({message:'Phiên đăng nhập không hợp lệ.'})}}
+const allowRoles=(...roles)=>(req,res,next)=>roles.includes(req.user?.role)?next():res.status(403).json({message:'Bạn không có quyền thực hiện thao tác này.'});
+const requireAdmin=allowRoles('admin');
+const canWriteModel=(user,Model)=>{const staffModels=['Customer','Pet','Appointment','AppointmentService','GroomingRecord'];return staffModels.includes(Model.modelName)?['admin','manager','staff'].includes(user.role):['admin','manager'].includes(user.role)};
+
+app.post('/api/auth/login',async(req,res,next)=>{try{const {username,password}=req.body;if(!username||!password)return res.status(400).json({message:'Nhập tên đăng nhập và mật khẩu.'});const user=await User.findOne({username});if(!user||!user.isActive||!crypto.timingSafeEqual(Buffer.from(hashPassword(password),'hex'),Buffer.from(user.passwordHash,'hex')))return res.status(401).json({message:'Tên đăng nhập hoặc mật khẩu không đúng.'});res.cookie('lem_mat_session',createToken(user),{httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',maxAge:1000*60*60*12,path:'/'});res.json({user:safeUser(user)})}catch(error){next(error)}});
+app.post('/api/auth/logout',(req,res)=>{res.clearCookie('lem_mat_session',{path:'/'});res.status(204).end()});
+app.use('/api',requireAuth);
+app.get('/api/auth/me',(req,res)=>res.json({user:safeUser(req.user)}));
+app.get('/api/users',requireAdmin,async(req,res,next)=>{try{res.json((await User.find().sort({createdAt:-1})).map(safeUser))}catch(error){next(error)}});
+app.post('/api/users',requireAdmin,async(req,res,next)=>{try{const {username,displayName,password,role}=req.body;if(!username||!displayName||!password)return res.status(400).json({message:'Nhập đầy đủ tên đăng nhập, tên hiển thị và mật khẩu.'});if(await User.exists({username}))return res.status(409).json({message:'Tên đăng nhập đã tồn tại.'});const user=await User.create({username,displayName,passwordHash:hashPassword(password),role:role||'staff'});res.status(201).json(safeUser(user))}catch(error){next(error)}});
+app.patch('/api/users/:id',requireAdmin,async(req,res,next)=>{try{const body={...req.body};if(body.password){body.passwordHash=hashPassword(body.password);delete body.password}const user=await User.findByIdAndUpdate(req.params.id,body,{new:true,runValidators:true});if(!user)return res.status(404).json({message:'Không tìm thấy tài khoản.'});res.json(safeUser(user))}catch(error){next(error)}});
 const asyncRoute=handler=>(req,res,next)=>Promise.resolve(handler(req,res,next)).catch(next);
 async function validateDuplicates(Model,payload,id){const excluded=id?{_id:{$ne:id}}:{};const exists=async query=>Boolean(await Model.exists({...query,...excluded}));if(Model.modelName==='Customer'){if(payload.fullName&&await exists({fullName:payload.fullName}))throw Object.assign(new Error('Tên khách hàng đã tồn tại. Vui lòng kiểm tra lại.'),{status:409});if(payload.email&&await exists({email:payload.email}))throw Object.assign(new Error('Email này đã được sử dụng.'),{status:409});if(payload.phone&&await exists({phone:payload.phone}))throw Object.assign(new Error('Số điện thoại này đã được sử dụng.'),{status:409})}if(Model.modelName==='Pet'&&payload.petName&&payload.customerId&&await exists({petName:payload.petName,customerId:payload.customerId}))throw Object.assign(new Error('Khách hàng này đã có thú cưng trùng tên.'),{status:409});if(Model.modelName==='Appointment'&&payload.petId&&payload.appointmentDate&&payload.startTime&&await exists({petId:payload.petId,appointmentDate:payload.appointmentDate,startTime:payload.startTime}))throw Object.assign(new Error('Thú cưng này đã có lịch hẹn vào khung giờ đã chọn.'),{status:409});}
+async function deleteAppointmentRelated(appointmentIds){if(!appointmentIds.length)return;await Promise.all([AppointmentService.deleteMany({appointmentId:{$in:appointmentIds}}),Payment.deleteMany({appointmentId:{$in:appointmentIds}}),GroomingRecord.deleteMany({appointmentId:{$in:appointmentIds}})]);}
+async function deletePetRelated(petIds){if(!petIds.length)return;const appointments=await Appointment.find({petId:{$in:petIds}}).select('_id');await deleteAppointmentRelated(appointments.map(item=>item._id));await GroomingRecord.deleteMany({petId:{$in:petIds}});await Appointment.deleteMany({petId:{$in:petIds}});}
+const activeOnly={deletedAt:null};
+const softDeleteModels=[Customer,Pet,Service,Appointment,AppointmentService,Payment,GroomingRecord];
+const entityLabel=(Model,item)=>Model.modelName==='Customer'?item.fullName:Model.modelName==='Pet'?item.petName:Model.modelName==='Appointment'?`Lịch hẹn ${item.startTime||''}`:Model.modelName==='Service'?item.serviceName:Model.modelName;
+const writeAudit=(user,action,Model,item,extra={})=>AuditLog.create({action,entityType:Model.modelName,entityId:item?._id,entityLabel:entityLabel(Model,item||{}),actorId:user._id,actorName:user.displayName,batchId:extra.batchId,expiresAt:extra.expiresAt,details:extra.details});
+async function softDelete(Model,id,user){
+  const item=await Model.findOne({_id:id,...activeOnly});if(!item)throw Object.assign(new Error('Không tìm thấy dữ liệu cần xóa.'),{status:404});
+  const batchId=crypto.randomUUID(),deletedAt=new Date(),expiresAt=new Date(deletedAt.getTime()+SOFT_DELETE_DAYS*86400000);
+  const groups=[[Model,[id]]],add=(Target,ids)=>{if(ids.length)groups.push([Target,ids])};
+  if(Model.modelName==='Customer'){const petIds=(await Pet.find({customerId:id,...activeOnly}).select('_id')).map(x=>x._id);const appointmentIds=(await Appointment.find({$or:[{customerId:id},{petId:{$in:petIds}}],...activeOnly}).select('_id')).map(x=>x._id);add(Pet,petIds);add(Appointment,appointmentIds);add(AppointmentService,(await AppointmentService.find({appointmentId:{$in:appointmentIds},...activeOnly}).select('_id')).map(x=>x._id));add(Payment,(await Payment.find({appointmentId:{$in:appointmentIds},...activeOnly}).select('_id')).map(x=>x._id));add(GroomingRecord,(await GroomingRecord.find({$or:[{appointmentId:{$in:appointmentIds}},{petId:{$in:petIds}}],...activeOnly}).select('_id')).map(x=>x._id));}
+  if(Model.modelName==='Pet'){const appointmentIds=(await Appointment.find({petId:id,...activeOnly}).select('_id')).map(x=>x._id);add(Appointment,appointmentIds);add(AppointmentService,(await AppointmentService.find({appointmentId:{$in:appointmentIds},...activeOnly}).select('_id')).map(x=>x._id));add(Payment,(await Payment.find({appointmentId:{$in:appointmentIds},...activeOnly}).select('_id')).map(x=>x._id));add(GroomingRecord,(await GroomingRecord.find({$or:[{appointmentId:{$in:appointmentIds}},{petId:id}],...activeOnly}).select('_id')).map(x=>x._id));}
+  if(Model.modelName==='Appointment'){add(AppointmentService,(await AppointmentService.find({appointmentId:id,...activeOnly}).select('_id')).map(x=>x._id));add(Payment,(await Payment.find({appointmentId:id,...activeOnly}).select('_id')).map(x=>x._id));add(GroomingRecord,(await GroomingRecord.find({appointmentId:id,...activeOnly}).select('_id')).map(x=>x._id));}
+  await Promise.all(groups.map(([Target,ids])=>Target.updateMany({_id:{$in:ids},...activeOnly},{$set:{deletedAt,deletedBy:user._id,deletionBatch:batchId}})));
+  await writeAudit(user,'soft_delete',Model,item,{batchId,expiresAt,details:`Giữ trong thùng rác ${SOFT_DELETE_DAYS} ngày.`});return {batchId,expiresAt};
+}
 function crud(pathName, Model) {
-  app.get(`/api/${pathName}`, asyncRoute(async (req, res) => {
-    res.json(await Model.find().sort({ createdAt: -1 }));
+  app.get(`/api/${pathName}`, allowRoles('admin','manager','staff'), asyncRoute(async (req, res) => {
+    res.json(await Model.find(activeOnly).sort({ createdAt: -1 }));
   }));
   app.post(`/api/${pathName}`, asyncRoute(async (req, res) => {
+    if(!canWriteModel(req.user,Model))return res.status(403).json({message:'Bạn không có quyền thêm dữ liệu này.'});
     await validateDuplicates(Model, req.body);
-    res.status(201).json(await Model.create(req.body));
+    const created=await Model.create(req.body);await writeAudit(req.user,'create',Model,created);res.status(201).json(created);
   }));
   app.patch(`/api/${pathName}/:id`, asyncRoute(async (req, res) => {
-    const current = await Model.findById(req.params.id);
+    if(!canWriteModel(req.user,Model))return res.status(403).json({message:'Bạn không có quyền cập nhật dữ liệu này.'});
+    const current = await Model.findOne({_id:req.params.id,...activeOnly});
     if (!current) throw Object.assign(new Error('Không tìm thấy dữ liệu cần cập nhật.'), { status: 404 });
     await validateDuplicates(Model, { ...current.toObject(), ...req.body }, req.params.id);
     const updated = await Model.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
-    res.json(updated);
+    await writeAudit(req.user,'update',Model,updated);res.json(updated);
   }));
   app.delete(`/api/${pathName}/:id`, asyncRoute(async (req, res) => {
+    if(req.user.role!=='admin')return res.status(403).json({message:'Chỉ Admin được phép xóa dữ liệu.'});
+    const softDeleted=await softDelete(Model,req.params.id,req.user);
+    return res.status(202).json(softDeleted);
+    if(Model.modelName==='Customer'){const pets=await Pet.find({customerId:req.params.id}).select('_id');await deletePetRelated(pets.map(item=>item._id));await Pet.deleteMany({customerId:req.params.id});}
+    if(Model.modelName==='Pet')await deletePetRelated([req.params.id]);
+    if(Model.modelName==='Appointment')await deleteAppointmentRelated([req.params.id]);
     const deleted = await Model.findByIdAndDelete(req.params.id);
     if (!deleted) throw Object.assign(new Error('Không tìm thấy dữ liệu cần xóa.'), { status: 404 });
     res.status(204).end();
   }));
 }
 crud('customers',Customer); crud('pets',Pet); crud('services',Service); crud('appointments',Appointment); crud('appointment-services',AppointmentService); crud('payments',Payment); crud('grooming-records',GroomingRecord);
-app.get('/api/dashboard',asyncRoute(async(req,res)=>{const [customers,pets,services,appointments,payments,groomingRecords]=await Promise.all([Customer.find(),Pet.find().populate('customerId'),Service.find(),Appointment.find().populate('customerId petId'),Payment.find().populate({path:'appointmentId',populate:['customerId','petId']}),GroomingRecord.find().populate('petId appointmentId')]);const details=await AppointmentService.find().populate('serviceId');const history=groomingRecords.map(record=>{const data=record.toObject();return {...data,appointmentId:data.appointmentId||{appointmentDate:data.serviceDate}}});res.json({customers,pets,services,appointments,payments,appointmentServices:details,groomingRecords:history})}));
+app.get('/api/dashboard',allowRoles('admin','manager','staff'),asyncRoute(async(req,res)=>{const [customers,pets,services,appointments,payments,groomingRecords]=await Promise.all([Customer.find(activeOnly),Pet.find(activeOnly).populate({path:'customerId',match:activeOnly}),Service.find(activeOnly),Appointment.find(activeOnly).populate([{path:'customerId',match:activeOnly},{path:'petId',match:activeOnly}]),Payment.find(activeOnly).populate({path:'appointmentId',match:activeOnly,populate:[{path:'customerId',match:activeOnly},{path:'petId',match:activeOnly}]}),GroomingRecord.find(activeOnly).populate([{path:'petId',match:activeOnly},{path:'appointmentId',match:activeOnly}])]);const details=await AppointmentService.find(activeOnly).populate({path:'serviceId',match:activeOnly});const history=groomingRecords.map(record=>{const data=record.toObject();return {...data,appointmentId:data.appointmentId||{appointmentDate:data.serviceDate}}});res.json({customers,pets,services,appointments:appointments.filter(x=>x.customerId&&x.petId),payments,appointmentServices:details,groomingRecords:history})}));
+app.get('/api/audit-logs',requireAdmin,asyncRoute(async(req,res)=>res.json(await AuditLog.find().sort({createdAt:-1}).limit(100))));
+app.get('/api/deleted-items',requireAdmin,asyncRoute(async(req,res)=>res.json(await AuditLog.find({action:'soft_delete',restoredAt:null,expiresAt:{$gt:new Date()}}).sort({createdAt:-1}))));
+app.post('/api/deleted-items/:batchId/restore',requireAdmin,asyncRoute(async(req,res)=>{const log=await AuditLog.findOne({action:'soft_delete',batchId:req.params.batchId,restoredAt:null,expiresAt:{$gt:new Date()}});if(!log)throw Object.assign(new Error('Mục này đã hết thời gian khôi phục hoặc đã được khôi phục.'),{status:410});await Promise.all(softDeleteModels.map(Model=>Model.updateMany({deletionBatch:req.params.batchId,deletedAt:{$ne:null}},{$set:{deletedAt:null,deletedBy:null,deletionBatch:null}})));log.restoredAt=new Date();await log.save();await AuditLog.create({action:'restore',entityType:log.entityType,entityId:log.entityId,entityLabel:log.entityLabel,actorId:req.user._id,actorName:req.user.displayName,batchId:log.batchId,details:'Khôi phục từ thùng rác.'});res.json({message:'Đã khôi phục dữ liệu.'})}));
 app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'index.html')));
 app.use((err,req,res,next)=>{console.error(err);if(err?.code===11000)return res.status(409).json({message:'Dữ liệu đã tồn tại. Vui lòng kiểm tra lại.'});if(err?.name==='ValidationError')return res.status(400).json({message:Object.values(err.errors).map(item=>item.message).join(' ')});res.status(err.status||500).json({message:err.message||'Máy chủ gặp lỗi khi xử lý dữ liệu. Vui lòng thử lại.'})});
 
@@ -105,4 +156,5 @@ async function resetAndSeedThreeSamples(){
   await GroomingRecord.insertMany(appointments.map((appointment,index)=>({appointmentId:appointment._id,petId:pets[index]._id,serviceDate:dates[index],staffName:appointment.staffName,servicesPerformed:services[index].serviceName,healthConditions:pets[index].healthConditions,coatCondition:pets[index].coatCondition,behaviorNote:pets[index].behaviorNote,recommendation:['Chải lông hằng ngày và quay lại sau 4 tuần','Dưỡng ẩm lông 2–3 lần/tuần','Chải lông vùng lưng mỗi ngày'][index]})));
   await Payment.insertMany(appointments.map((appointment,index)=>({appointmentId:appointment._id,subtotal:services[index].basePrice,totalAmount:services[index].basePrice,paymentMethod:index===1?'Chuyển khoản':'Tiền mặt',paymentStatus:'paid',paidAt:dates[index],transactionCode:`SAMPLE-00${index+1}`})));
 }
-mongoose.connect(process.env.MONGODB_URI||'mongodb://127.0.0.1:27017/lem_mat_pet').then(async()=>{if(process.env.RESET_SAMPLE_DATA==='true'){await resetAndSeedThreeSamples();console.log('Database reset with 3 detailed samples.');await mongoose.disconnect();return;}await seedDatabase();await seedHistoryRecords();await seedPaginationDemoData();await renameDemoData();await seedMultiPetTestData();app.listen(process.env.PORT||3000,()=>console.log('Lem Mật Gấu running at http://localhost:3000'))}).catch(err=>{console.error('MongoDB connection failed:',err.message);process.exit(1)});
+async function seedAdmin(){if(await User.exists({username:'duong200209'}))return;await User.create({username:'duong200209',displayName:'Dương - Admin',passwordHash:hashPassword(process.env.ADMIN_PASSWORD||'LemMatGau@2026'),role:'admin'})}
+mongoose.connect(process.env.MONGODB_URI||'mongodb://127.0.0.1:27017/lem_mat_pet').then(async()=>{await seedAdmin();if(process.env.RESET_SAMPLE_DATA==='true'){await resetAndSeedThreeSamples();console.log('Database reset with 3 detailed samples.');await mongoose.disconnect();return;}await seedDatabase();await seedHistoryRecords();if(process.env.SEED_DEMO_DATA==='true'){await seedPaginationDemoData();await renameDemoData();await seedMultiPetTestData()}app.listen(process.env.PORT||3000,()=>console.log('Lem Mật Gấu running at http://localhost:3000'))}).catch(err=>{console.error('MongoDB connection failed:',err.message);process.exit(1)});
