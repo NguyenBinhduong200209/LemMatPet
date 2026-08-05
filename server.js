@@ -7,7 +7,9 @@ import { fileURLToPath } from 'url';
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-app.use(express.json({limit:'3mb'}));
+// Ảnh được nén tại trình duyệt trước khi gửi. Giới hạn này đủ cho một album
+// trước/sau của một lần chăm sóc, nhưng vẫn tránh nhận tải lên quá lớn.
+app.use(express.json({limit:'12mb'}));
 app.use(express.static(__dirname));
 
 const SOFT_DELETE_DAYS=30;
@@ -19,7 +21,7 @@ const serviceSchema = new mongoose.Schema({ serviceName:{type:String,required:tr
 const appointmentSchema = new mongoose.Schema({ customerId:{type:mongoose.Schema.Types.ObjectId,ref:'Customer',required:true}, petId:{type:mongoose.Schema.Types.ObjectId,ref:'Pet',required:true}, appointmentDate:{type:Date,required:true}, startTime:{type:String,required:true}, endTime:String, staffName:String, status:{type:String,enum:['pending','confirmed','in-progress','completed','cancelled'],default:'pending'}, bookingSource:{type:String,default:'Đến trực tiếp'}, customerRequest:String, checkInTime:Date, checkOutTime:Date, cancellationReason:String },{timestamps:true});
 const appointmentServiceSchema = new mongoose.Schema({ appointmentId:{type:mongoose.Schema.Types.ObjectId,ref:'Appointment',required:true}, serviceId:{type:mongoose.Schema.Types.ObjectId,ref:'Service',required:true}, quantity:{type:Number,default:1}, price:{type:Number,required:true}, discount:{type:Number,default:0}, note:String },{timestamps:true});
 const paymentSchema = new mongoose.Schema({ appointmentId:{type:mongoose.Schema.Types.ObjectId,ref:'Appointment',required:true}, subtotal:Number, discountAmount:{type:Number,default:0}, extraFee:{type:Number,default:0}, totalAmount:{type:Number,required:true}, paymentMethod:String, paymentStatus:{type:String,default:'unpaid'}, paidAt:Date, transactionCode:String, note:String },{timestamps:true});
-const groomingRecordSchema = new mongoose.Schema({ appointmentId:{type:mongoose.Schema.Types.ObjectId,ref:'Appointment'}, petId:{type:mongoose.Schema.Types.ObjectId,ref:'Pet',required:true}, serviceDate:{type:Date,required:true,default:Date.now}, staffName:String, healthConditions:String, coatCondition:String, behaviorNote:String, servicesPerformed:String, productsUsed:String, recommendation:String, nextRecommendedDate:Date },{timestamps:true});
+const groomingRecordSchema = new mongoose.Schema({ appointmentId:{type:mongoose.Schema.Types.ObjectId,ref:'Appointment'}, petId:{type:mongoose.Schema.Types.ObjectId,ref:'Pet',required:true}, serviceDate:{type:Date,required:true,default:Date.now}, staffName:String, healthConditions:String, coatCondition:String, behaviorNote:String, servicesPerformed:String, productsUsed:String, recommendation:String, nextRecommendedDate:Date, beforePhotos:{type:[String],default:[]}, afterPhotos:{type:[String],default:[]} },{timestamps:true});
 groomingRecordSchema.add({photoUrl:String});
 const userSchema = new mongoose.Schema({ username:{type:String,required:true,unique:true,trim:true}, displayName:{type:String,required:true}, passwordHash:{type:String,required:true}, role:{type:String,enum:['admin','manager','staff'],default:'staff'}, isActive:{type:Boolean,default:true} },{timestamps:true});
 const catBreeds=['Mèo ta','Mèo Anh lông ngắn','Mèo Anh lông dài','Mèo Ba Tư','Mèo Scottish Fold','Mèo Munchkin','Mèo Bengal','Mèo Ragdoll','Mèo Sphynx','Mèo Xiêm','Maine Coon'];
