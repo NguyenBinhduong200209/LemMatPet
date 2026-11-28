@@ -3,7 +3,20 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "nodemon server.js", "start": "node server.js", "reset-sample": "node reset-sample.js", "seed-care-samples": "node add-care-samples.js", "normalize-services": "node normalize-services.js" },
-  "dependencies": { "dotenv": "^16.4.7", "express": "^4.21.2", "mongoose": "^8.9.5" },
-  "devDependencies": { "nodemon": "^3.1.9" }
+  "scripts": {
+    "dev": "nodemon server.js",
+    "start": "node server.js",
+    "reset-sample": "node reset-sample.js",
+    "seed-care-samples": "node add-care-samples.js",
+    "normalize-services": "node normalize-services.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.2",
+    "mongoose": "^8.9.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
 }

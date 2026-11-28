@@ -11,6 +11,11 @@ async function loadSession() {
     $('#currentUserName').textContent = data.user.displayName;
     $('#currentUserRole').textContent = data.user.role === 'admin' ? 'Admin' : data.user.role === 'manager' ? 'Quản lý' : 'Nhân viên';
     if (data.user.role === 'admin') { $('#employeesNav').style.display = 'flex'; $('#auditNav').style.display = 'flex'; document.body.classList.add('is-admin'); }
+    const adminView = location.hash.slice(1);
+    if (['employees', 'audit'].includes(adminView)) {
+      if (data.user.role === 'admin') document.querySelector(`[data-view="${adminView}"]`).click();
+      else navigateTo('dashboard');
+    }
   } catch { loginOverlay.classList.remove('hidden'); }
 }
 

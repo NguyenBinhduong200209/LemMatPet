@@ -7,6 +7,9 @@ const routeTitles = {
 };
 
 function navigateTo(view, updateUrl = true) {
+  if (['audit', 'employees'].includes(view) && !document.body.classList.contains('is-admin')) {
+    view = 'dashboard';
+  }
   const nav = document.querySelector(`[data-view="${view}"]`);
   const section = document.getElementById(view);
   if (!nav || !section) return;
