@@ -1,0 +1,5 @@
+{
+  "framework": null,
+  "buildCommand": "node build-public.mjs",
+  "outputDirectory": "dist"
+}

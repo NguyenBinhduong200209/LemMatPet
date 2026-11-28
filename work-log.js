@@ -207,7 +207,7 @@ $('#workSummary').innerHTML = Object.values(groups).map(group => `<article class
       const data = await readReport(selectedMonth);
       if (!window.ExcelJS) await new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = '/node_modules/exceljs/dist/exceljs.min.js';
+        script.src = '/vendor/exceljs.min.js';
         script.onload = resolve;
         script.onerror = reject;
         document.head.append(script);

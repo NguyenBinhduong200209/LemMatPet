@@ -10,7 +10,28 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Ảnh được nén tại trình duyệt trước khi gửi. Giới hạn này đủ cho một album
 // trước/sau của một lần chăm sóc, nhưng vẫn tránh nhận tải lên quá lớn.
 app.use(express.json({limit:'12mb'}));
-app.use(express.static(__dirname));
+const hosted = process.env.VERCEL === '1';
+let databaseReady;
+if (hosted) {
+  app.use('/api', async (req, res, next) => {
+    if (!process.env.MONGODB_URI || !process.env.SESSION_SECRET || !process.env.ADMIN_PASSWORD) {
+      return res.status(503).json({message:'Chưa cấu hình kết nối hoặc tài khoản trên máy chủ.'});
+    }
+    try {
+      databaseReady ??= mongoose.connect(process.env.MONGODB_URI, {serverSelectionTimeoutMS:8000})
+        .then(async () => { await seedAdmin(); await syncPriceList(); })
+        .catch(error => { databaseReady = undefined; throw error; });
+      await databaseReady;
+      next();
+    } catch {
+      res.status(503).json({message:'Chưa thể kết nối cơ sở dữ liệu.'});
+    }
+  });
+} else {
+  app.get('/vendor/exceljs.min.js', (req,res) => res.sendFile(path.join(__dirname,'node_modules/exceljs/dist/exceljs.min.js')));
+  app.use(express.static(__dirname));
+}
+export default app;
 
 const SOFT_DELETE_DAYS=30;
 const softDeleteFields={deletedAt:{type:Date,default:null,index:{expires:SOFT_DELETE_DAYS*24*60*60}},deletedBy:{type:mongoose.Schema.Types.ObjectId,ref:'User',default:null},deletionBatch:{type:String,default:null,index:true}};
@@ -239,4 +260,4 @@ async function resetAndSeedThreeSamples(){
   await Payment.insertMany(appointments.map((appointment,index)=>({appointmentId:appointment._id,subtotal:services[index].basePrice,totalAmount:services[index].basePrice,paymentMethod:index===1?'Chuyển khoản':'Tiền mặt',paymentStatus:'paid',paidAt:dates[index],transactionCode:`SAMPLE-00${index+1}`})));
 }
 async function seedAdmin(){if(await User.exists({username:'duong200209'}))return;await User.create({username:'duong200209',displayName:'Dương - Admin',passwordHash:hashPassword(process.env.ADMIN_PASSWORD||'LemMatGau@2026'),role:'admin'})}
-mongoose.connect(process.env.MONGODB_URI||'mongodb://127.0.0.1:27017/lem_mat_pet').then(async()=>{await seedAdmin();if(process.env.RESET_SAMPLE_DATA==='true'){await resetAndSeedThreeSamples();console.log('Database reset with 3 detailed samples.');await mongoose.disconnect();return;}await seedDatabase();await seedHistoryRecords();await syncPriceList();if(process.env.SEED_DEMO_DATA==='true'){await seedPaginationDemoData();await renameDemoData();await seedMultiPetTestData()}app.listen(process.env.PORT||3000,()=>console.log('Lem Mật Gấu running at http://localhost:3000'))}).catch(err=>{console.error('MongoDB connection failed:',err.message);process.exit(1)});
+if (!hosted) mongoose.connect(process.env.MONGODB_URI||'mongodb://127.0.0.1:27017/lem_mat_pet').then(async()=>{await seedAdmin();if(process.env.RESET_SAMPLE_DATA==='true'){await resetAndSeedThreeSamples();console.log('Database reset with 3 detailed samples.');await mongoose.disconnect();return;}await seedDatabase();await seedHistoryRecords();await syncPriceList();if(process.env.SEED_DEMO_DATA==='true'){await seedPaginationDemoData();await renameDemoData();await seedMultiPetTestData()}app.listen(process.env.PORT||3000,()=>console.log('Lem Mật Gấu running at http://localhost:3000'))}).catch(err=>{console.error('MongoDB connection failed:',err.message);process.exit(1)});
